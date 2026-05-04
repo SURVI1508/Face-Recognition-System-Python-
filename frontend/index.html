@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Face Recognition System</title>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #0f172a;
+        color: #fff;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: auto;
+        padding: 20px;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .card {
+        background: #1e293b;
+        padding: 15px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      video {
+        width: 100%;
+        border-radius: 10px;
+      }
+
+      button {
+        padding: 10px 12px;
+        margin: 5px 5px 5px 0;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #3b82f6;
+        color: white;
+        font-weight: bold;
+      }
+
+      button:hover {
+        background: #2563eb;
+      }
+
+      .image-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .img-box {
+        background: #0f172a;
+        padding: 10px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .img-box img {
+        width: 100%;
+        border-radius: 8px;
+        margin-top: 5px;
+      }
+
+      .result {
+        margin-top: 20px;
+        text-align: center;
+        font-size: 20px;
+        padding: 15px;
+        border-radius: 10px;
+        background: #111827;
+      }
+
+      .success {
+        color: #22c55e;
+      }
+
+      .fail {
+        color: #ef4444;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>🧠 Face Recognition System</h1>
+
+      <div class="grid">
+        <!-- CAMERA -->
+        <div class="card">
+          <h3>Live Camera</h3>
+          <video id="video" autoplay></video>
+
+          <div>
+            <button onclick="capture('front')">Front</button>
+            <button onclick="capture('left')">Left</button>
+            <button onclick="capture('right')">Right</button>
+            <button onclick="capture('test')">Test</button>
+          </div>
+
+          <button onclick="compare()" style="background: #10b981">
+            Compare Faces
+          </button>
+        </div>
+
+        <!-- PREVIEW -->
+        <div class="card">
+          <h3>Captured Images</h3>
+
+          <div class="image-grid">
+            <div class="img-box">
+              <p>Front</p>
+              <img id="frontImg" />
+            </div>
+
+            <div class="img-box">
+              <p>Left</p>
+              <img id="leftImg" />
+            </div>
+
+            <div class="img-box">
+              <p>Right</p>
+              <img id="rightImg" />
+            </div>
+
+            <div class="img-box">
+              <p>Test</p>
+              <img id="testImg" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULT -->
+      <div id="result" class="result">Result will appear here</div>
+    </div>
+
+    <script>
+      const video = document.getElementById("video");
+
+      async function initCamera() {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+        });
+        video.srcObject = stream;
+      }
+
+      initCamera();
+
+      function capture(name) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 300;
+        canvas.height = 200;
+
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, 300, 200);
+
+        canvas.toBlob((blob) => {
+          const formData = new FormData();
+          formData.append("image", blob);
+          formData.append("name", name);
+
+          fetch("http://127.0.0.1:5000/upload", {
+            method: "POST",
+            body: formData,
+          })
+            .then((res) => res.json())
+            .then(() => {
+              const url = URL.createObjectURL(blob);
+              document.getElementById(name + "Img").src = url;
+            });
+        }, "image/jpeg");
+      }
+
+      function compare() {
+        fetch("http://127.0.0.1:5000/compare-multi", {
+          method: "POST",
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            const result = document.getElementById("result");
+
+            if (data.success) {
+              if (data.match) {
+                result.innerHTML = "✅ MATCH FOUND";
+                result.className = "result success";
+              } else {
+                result.innerHTML = "❌ NOT MATCHED";
+                result.className = "result fail";
+              }
+            } else {
+              result.innerHTML = "⚠️ " + data.message;
+              result.className = "result fail";
+            }
+          });
+      }
+    </script>
+  </body>
+</html>
